@@ -47,23 +47,67 @@ async function cookieHeader() {
   return cookies.map(cookie => `${cookie.name}=${cookie.value}`).join("; ");
 }
 
-async function send(origin, order, cookie) {
-  const response = await fetch(`${origin}/api/connect`, {
-    method: "POST",
-    headers: {
-      "content-type": "text/plain",
-      "x-xteink-connect": "firefox-extension"
-    },
-    body: JSON.stringify({ order, cookie }),
-    credentials: "include"
+function waitForLoad(tabId) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      browser.tabs.onUpdated.removeListener(listener);
+      reject(new Error("The tracker tab took too long to load."));
+    }, 20000);
+    function listener(id, info, tab) {
+      if (id !== tabId || info.status !== "complete") return;
+      clearTimeout(timer);
+      browser.tabs.onUpdated.removeListener(listener);
+      resolve(tab);
+    }
+    browser.tabs.onUpdated.addListener(listener);
+    browser.tabs.get(tabId).then(tab => {
+      if (tab.status === "complete") {
+        clearTimeout(timer);
+        browser.tabs.onUpdated.removeListener(listener);
+        resolve(tab);
+      }
+    });
   });
-  const type = response.headers.get("content-type") || "";
-  if (!type.includes("application/json")) {
-    throw new Error("The tracker sent a login page. Open the tracker in this browser, sign in to Umbrel, then retry.");
+}
+
+async function openTrackerTab(origin) {
+  const tabs = await browser.tabs.query({});
+  const existing = tabs.find(tab => (tab.url || "").startsWith(`${origin}/`));
+  if (existing) return existing;
+  const created = await browser.tabs.create({ url: `${origin}/`, active: false });
+  return waitForLoad(created.id);
+}
+
+async function postFromTab(tab, order, cookie) {
+  const body = JSON.stringify(JSON.stringify({ order, cookie }));
+  const code = `(async () => {
+    const response = await fetch("/api/connect", {
+      method: "POST",
+      headers: {"content-type": "text/plain", "x-xteink-connect": "firefox-extension"},
+      body: ${body}
+    });
+    return {
+      status: response.status,
+      type: response.headers.get("content-type") || "",
+      text: await response.text()
+    };
+  })()`;
+  const [result] = await browser.tabs.executeScript(tab.id, { code });
+  if (!result) throw new Error("The tracker tab did not answer.");
+  if (!result.type.includes("application/json")) {
+    throw new Error("The tracker shows a login page. Sign in to Umbrel in that tab, then retry.");
   }
-  const body = await response.json();
-  if (!response.ok || !body.ok) throw new Error(body.error || `HTTP ${response.status}`);
-  return body.order;
+  const payload = JSON.parse(result.text);
+  if (result.status >= 400 || !payload.ok) throw new Error(payload.error || `HTTP ${result.status}`);
+  return payload.order;
+}
+
+async function send(origin, order, cookie) {
+  const tab = await openTrackerTab(origin);
+  if (!(tab.url || "").startsWith(`${origin}/`)) {
+    throw new Error("The tracker tab went to another page. Sign in to Umbrel, then retry.");
+  }
+  return postFromTab(tab, order, cookie);
 }
 
 async function connect(origin, permissionPromise) {
@@ -71,7 +115,12 @@ async function connect(origin, permissionPromise) {
   button.disabled = true;
   try {
     setStatus("Checking permission…");
-    const granted = await permissionPromise;
+    let granted;
+    try {
+      granted = await permissionPromise;
+    } catch {
+      granted = false;
+    }
     if (!granted) throw new Error("Firefox blocked access to the tracker address.");
 
     const order = $("order").value.trim() || await activeOrderLink();
@@ -86,21 +135,17 @@ async function connect(origin, permissionPromise) {
     try {
       summary = await send(origin, order, cookie);
     } catch (error) {
-      if (!(error instanceof TypeError)) throw error;
+      if (!origin.startsWith("https://")) throw error;
       const fallback = alternateOrigin(origin);
-      try {
-        summary = await send(fallback, order, cookie);
-        origin = fallback;
-      } catch {
-        throw new Error(`Cannot reach the tracker at ${origin}. Check that the app is installed and running.`);
-      }
+      summary = await send(fallback, order, cookie);
+      origin = fallback;
     }
 
     await browser.storage.local.set({ trackerUrl: origin });
     $("tracker").value = origin;
     setStatus(`Connected: ${summary.name || "order"} · ${summary.status || "saved"}`, "ok");
   } catch (error) {
-    setStatus(error.message, "err");
+    setStatus(error.message || String(error), "err");
   } finally {
     button.disabled = false;
   }

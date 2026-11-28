@@ -18,7 +18,7 @@ This community app store serves a small self-hosted tracker for XTEINK orders.
 3. Sign in at `https://account.xteink.com` and open the order page.
 4. Click the toolbar icon, then click **Connect**. The popup finds the tracker tab and the order link by itself.
 
-The extension reads the `account.xteink.com` cookies and posts them to `/api/connect`. Firefox removes a temporary add-on when it restarts. Load it again only when you need to reconnect.
+The extension reads the `account.xteink.com` cookies and sends the connect request from a tracker tab, so it is same-origin. It opens that tab when needed. Firefox removes a temporary add-on when it restarts. Load it again only when you need to reconnect.
 
 ### Manual fallback
 
