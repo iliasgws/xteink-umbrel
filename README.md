@@ -1,3 +1,9 @@
+# Deprecated
+
+This Umbrel app is retired. Use the Home Assistant integration instead:
+
+https://github.com/iliasgws/xteink-ha
+
 # XTEINK Order Tracker for Umbrel
 
 This community app store serves a small self-hosted tracker for XTEINK orders.
