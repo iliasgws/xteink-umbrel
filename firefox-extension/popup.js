@@ -88,8 +88,12 @@ async function connect(origin, permissionPromise) {
     } catch (error) {
       if (!(error instanceof TypeError)) throw error;
       const fallback = alternateOrigin(origin);
-      summary = await send(fallback, order, cookie);
-      origin = fallback;
+      try {
+        summary = await send(fallback, order, cookie);
+        origin = fallback;
+      } catch {
+        throw new Error(`Cannot reach the tracker at ${origin}. Check that the app is installed and running.`);
+      }
     }
 
     await browser.storage.local.set({ trackerUrl: origin });

@@ -296,7 +296,8 @@ const server = http.createServer(async (request, response) => {
       return response.end();
     }
     if (request.method === "POST" && url.pathname === "/api/connect") {
-      if (request.headers["x-xteink-connect"] !== "firefox-extension") {
+      const origin = request.headers.origin || "";
+      if (request.headers["x-xteink-connect"] !== "firefox-extension" || /^https?:/i.test(origin)) {
         response.writeHead(403, { "content-type": "application/json" });
         return response.end(JSON.stringify({ ok: false, error: "This endpoint accepts the XTEINK Firefox extension." }));
       }
