@@ -280,12 +280,12 @@ const server = http.createServer(async (request, response) => {
       const orderHash = parseOrderHash(form.get("order"));
       const cookies = parseCookieInput(form.get("cookie"));
       if (!orderHash) {
-        response.writeHead(400, { "content-type": "text/html; charset=utf-8" });
-        return response.end(setupPage({ error: "The order link is not a valid account.xteink.com order URL.", orderHash: form.get("order") || "", cookies: form.get("cookie") || "" }));
+        response.writeHead(400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        return response.end(setupPage({ error: "The order link is not a valid account.xteink.com order URL.", orderHash: form.get("order") || "" }));
       }
       if (!cookies._shopify_essential) {
-        response.writeHead(400, { "content-type": "text/html; charset=utf-8" });
-        return response.end(setupPage({ error: "The cookie value is missing the shop session. Copy the full Cookie header.", orderHash: form.get("order") || "", cookies: form.get("cookie") || "" }));
+        response.writeHead(400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        return response.end(setupPage({ error: "The cookie value is missing the shop session. Copy the full Cookie header.", orderHash: form.get("order") || "" }));
       }
       await store.writeSession({ orderHash, cookies, savedAt: new Date().toISOString() });
       await store.writeState({ order: null, previous: null, checks: [] });
@@ -293,8 +293,8 @@ const server = http.createServer(async (request, response) => {
         await runCheck();
         return redirect(response, "/");
       } catch (error) {
-        response.writeHead(400, { "content-type": "text/html; charset=utf-8" });
-        return response.end(setupPage({ error: error.message, orderHash, cookies: form.get("cookie") || "" }));
+        response.writeHead(400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        return response.end(setupPage({ error: error.message, orderHash }));
       }
     }
     if (request.method === "POST" && url.pathname === "/check") {
