@@ -10,6 +10,7 @@ environment:
     note: Optional. The app posts JSON here after a real order change.
 category: utilities
 name: XTEINK Order Tracker
+icon: https://raw.githubusercontent.com/iliasgws/xteink-umbrel/main/xteink-order-tracker/icon.svg
 version: "1.0.1"
 tagline: Track XTEINK orders and shipments
 description: >-
