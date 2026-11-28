@@ -26,6 +26,14 @@ async function activeOrderLink() {
   return match ? match[0] : "";
 }
 
+async function trackerFromTabs() {
+  const tabs = await browser.tabs.query({});
+  const match = tabs
+    .map(tab => tab.url || "")
+    .find(url => /^https?:\/\/[^/]+:3535(\/|$)/.test(url));
+  return match ? normalizeOrigin(match) : "";
+}
+
 async function cookieHeader() {
   const cookies = await browser.cookies.getAll({ domain: "account.xteink.com" });
   if (!cookies.length) return null;
@@ -100,7 +108,8 @@ $("connect").addEventListener("click", async () => {
 
 (async () => {
   const { trackerUrl } = await browser.storage.local.get("trackerUrl");
-  if (trackerUrl) $("tracker").value = trackerUrl;
+  const detected = await trackerFromTabs();
+  $("tracker").value = trackerUrl || detected || "http://umbrel.local:3535";
   const order = await activeOrderLink();
   if (order) $("order").value = order;
   if (trackerUrl && order) setStatus("Ready.");
