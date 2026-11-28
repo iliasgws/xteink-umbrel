@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>XTEINK tracker</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { width: 320px; margin: 0; padding: 16px; font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; color: #1b1b1a; background: #fff; }
+  @media (prefers-color-scheme: dark) { body { color: #f1f1ee; background: #1d1d1c; } input { background: #141414 !important; color: inherit !important; border-color: #3a3a36 !important; } }
+  h1 { font-size: 15px; margin: 0 0 12px; }
+  label { display: block; font-size: 12px; color: #6b6b66; margin: 10px 0 4px; }
+  input { width: 100%; padding: 7px 9px; border: 1px solid #d9d9d3; border-radius: 7px; font: 13px ui-monospace, monospace; background: #fafaf8; color: inherit; }
+  button { width: 100%; margin-top: 14px; padding: 9px 12px; border: 0; border-radius: 8px; background: #1f6f4a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  #status { margin-top: 12px; font-size: 12px; min-height: 32px; color: #6b6b66; }
+  #status.ok { color: #1f6f4a; }
+  #status.err { color: #a33; }
+  @media (prefers-color-scheme: dark) { #status.ok { color: #72c89b; } #status.err { color: #ff8f8f; } }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+  <h1>Send session to tracker</h1>
+  <label for="tracker">Tracker address</label>
+  <input id="tracker" type="text" spellcheck="false" placeholder="http://umbrel.local:3535">
+  <label for="order">Order link</label>
+  <input id="order" type="text" spellcheck="false" placeholder="https://account.xteink.com/orders/…">
+  <button id="connect">Connect</button>
+  <p id="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

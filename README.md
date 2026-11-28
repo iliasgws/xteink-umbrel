@@ -11,6 +11,17 @@ This community app store serves a small self-hosted tracker for XTEINK orders.
 
 ## Connect the account
 
+### Firefox extension (one click)
+
+1. Open `about:debugging#/runtime/this-firefox` in Firefox.
+2. Select **Load Temporary Add-on** and choose `firefox-extension/manifest.json`.
+3. Sign in at `https://account.xteink.com` and open the order page.
+4. Click the toolbar icon, enter the tracker address once (`http://umbrel.local:3535`), then click **Connect**.
+
+The extension reads the `account.xteink.com` cookies and posts them to `/api/connect`. Firefox removes a temporary add-on when it restarts. Load it again only when you need to reconnect.
+
+### Manual fallback
+
 The app reads the same JSON responses that the XTEINK account page uses:
 
 - `GET /oauth/token?resource_id=<order>` exchanges the shop session for an access token.

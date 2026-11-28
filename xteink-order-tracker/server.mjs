@@ -98,6 +98,7 @@ function setupPage({ error = "", orderHash = "", cookies = "", flash = "" } = {}
     <li>Select the first <code>account.xteink.com</code> request. In <strong>Request Headers</strong>, copy the value of <code>Cookie</code>.</li>
     <li>Paste it below with the order link.</li>
   </ol>
+  <p class="muted">Faster: use the <a href="https://github.com/iliasgws/xteink-umbrel/tree/main/firefox-extension" rel="noreferrer" target="_blank">Firefox extension</a>. Sign in, open this page, then click the extension. It sends the session in one click.</p>
   ${flash ? `<p class="muted">${escapeHtml(flash)}</p>` : ""}
   ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
   <form method="post" action="/setup">
@@ -227,6 +228,25 @@ async function readForm(request) {
   return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
 }
 
+async function readJson(request) {
+  const raw = await new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    request.on("data", chunk => {
+      size += chunk.length;
+      if (size > 100_000) reject(new Error("Request body is too large."));
+      else chunks.push(chunk);
+    });
+    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", reject);
+  });
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("Invalid JSON.");
+  }
+}
+
 function sameOrigin(request) {
   const origin = request.headers.origin;
   if (!origin) return true;
@@ -270,6 +290,38 @@ const server = http.createServer(async (request, response) => {
     if (request.method === "GET" && url.pathname === "/setup") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return response.end(setupPage());
+    }
+    if (request.method === "OPTIONS" && url.pathname === "/api/connect") {
+      response.writeHead(204, { "access-control-max-age": "600" });
+      return response.end();
+    }
+    if (request.method === "POST" && url.pathname === "/api/connect") {
+      if (request.headers["x-xteink-connect"] !== "firefox-extension") {
+        response.writeHead(403, { "content-type": "application/json" });
+        return response.end(JSON.stringify({ ok: false, error: "This endpoint accepts the XTEINK Firefox extension." }));
+      }
+      let payload;
+      try { payload = await readJson(request); } catch (error) {
+        response.writeHead(400, { "content-type": "application/json" });
+        return response.end(JSON.stringify({ ok: false, error: error.message }));
+      }
+      const orderHash = parseOrderHash(payload.order);
+      const cookies = parseCookieInput(payload.cookie);
+      const fail = (status, error) => {
+        response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+        return response.end(JSON.stringify({ ok: false, error }));
+      };
+      if (!orderHash) return fail(400, "The order link is not a valid account.xteink.com order URL.");
+      if (!cookies._shopify_essential) return fail(400, "The browser did not send the shop session cookie.");
+      await store.writeSession({ orderHash, cookies, savedAt: new Date().toISOString() });
+      await store.writeState({ order: null, previous: null, checks: [] });
+      try {
+        const summary = await runCheck();
+        response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        return response.end(JSON.stringify({ ok: true, order: summary }));
+      } catch (error) {
+        return fail(400, error.message);
+      }
     }
     if (request.method === "POST" && !sameOrigin(request)) {
       response.writeHead(403, { "content-type": "text/plain" });

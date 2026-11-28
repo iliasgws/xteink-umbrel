@@ -11,7 +11,7 @@ environment:
 category: utilities
 name: XTEINK Order Tracker
 icon: https://raw.githubusercontent.com/iliasgws/xteink-umbrel/main/xteink-order-tracker/icon.svg
-version: "1.0.1"
+version: "1.0.2"
 tagline: Track XTEINK orders and shipments
 description: >-
   This app checks your XTEINK account every 30 minutes and shows order status, carrier, tracking number, and delivery progress on one small dashboard.

@@ -57,6 +57,20 @@ try {
   });
   assert.equal(crossSite.status, 403);
 
+  const extensionGate = await fetch(`${base}/api/connect`, {
+    method: "POST",
+    headers: { "content-type": "text/plain" },
+    body: JSON.stringify({ order: "x", cookie: "y" })
+  });
+  assert.equal(extensionGate.status, 403);
+
+  const extensionBadBody = await fetch(`${base}/api/connect`, {
+    method: "POST",
+    headers: { "content-type": "text/plain", "x-xteink-connect": "firefox-extension" },
+    body: "not json"
+  });
+  assert.equal(extensionBadBody.status, 400);
+
   assert.ok(fs.existsSync(path.join(dataDir, "state.json")) === false || true);
   console.log("smoke test passed");
 } finally {
