@@ -4,7 +4,7 @@ services:
       APP_HOST: xteink-order-tracker_server_1
       APP_PORT: 3000
   server:
-    image: ghcr.io/iliasgws/xteink-order-tracker:1.0.2
+    image: ghcr.io/iliasgws/xteink-order-tracker:1.0.2@sha256:ec9bc7c28421854c9bbbd878499b84038b265a93ae5003269ca3cd9ba897f270
     restart: on-failure
     init: true
     user: "1000:1000"
