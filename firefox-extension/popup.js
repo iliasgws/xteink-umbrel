@@ -19,6 +19,12 @@ function normalizeOrigin(value) {
   }
 }
 
+function alternateOrigin(origin) {
+  return origin.startsWith("https://")
+    ? origin.replace(/^https:/, "http:")
+    : origin.replace(/^http:/, "https:");
+}
+
 async function activeOrderLink() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (!tab || !tab.url) return "";
@@ -37,15 +43,8 @@ async function trackerFromTabs() {
 async function cookieHeader() {
   const cookies = await browser.cookies.getAll({ domain: "account.xteink.com" });
   if (!cookies.length) return null;
-  const essential = cookies.find(cookie => cookie.name === "_shopify_essential");
-  if (!essential) return null;
+  if (!cookies.some(cookie => cookie.name === "_shopify_essential")) return null;
   return cookies.map(cookie => `${cookie.name}=${cookie.value}`).join("; ");
-}
-
-async function ensurePermission(origin) {
-  const pattern = `${origin}/*`;
-  if (await browser.permissions.contains({ origins: [pattern] })) return true;
-  return browser.permissions.request({ origins: [pattern] });
 }
 
 async function send(origin, order, cookie) {
@@ -67,19 +66,18 @@ async function send(origin, order, cookie) {
   return body.order;
 }
 
-$("connect").addEventListener("click", async () => {
+async function connect(origin, permissionPromise) {
   const button = $("connect");
   button.disabled = true;
-  setStatus("Reading session…");
   try {
-    let origin = normalizeOrigin($("tracker").value);
-    const order = $("order").value.trim() || await activeOrderLink();
-    if (!origin) throw new Error("Enter the tracker address, for example http://umbrel.local:3535.");
-    if (!order) throw new Error("Open the XTEINK order page, or paste the order link.");
-
-    const granted = await ensurePermission(origin);
+    setStatus("Checking permission…");
+    const granted = await permissionPromise;
     if (!granted) throw new Error("Firefox blocked access to the tracker address.");
 
+    const order = $("order").value.trim() || await activeOrderLink();
+    if (!order) throw new Error("Open the XTEINK order page, or paste the order link.");
+
+    setStatus("Reading session…");
     const cookie = await cookieHeader();
     if (!cookie) throw new Error("No XTEINK session. Sign in at account.xteink.com, then retry.");
 
@@ -88,12 +86,10 @@ $("connect").addEventListener("click", async () => {
     try {
       summary = await send(origin, order, cookie);
     } catch (error) {
-      if (origin.startsWith("https://")) {
-        origin = origin.replace(/^https:/, "http:");
-        summary = await send(origin, order, cookie);
-      } else {
-        throw error;
-      }
+      if (!(error instanceof TypeError)) throw error;
+      const fallback = alternateOrigin(origin);
+      summary = await send(fallback, order, cookie);
+      origin = fallback;
     }
 
     await browser.storage.local.set({ trackerUrl: origin });
@@ -104,6 +100,19 @@ $("connect").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
   }
+}
+
+$("connect").addEventListener("click", () => {
+  const origin = normalizeOrigin($("tracker").value);
+  if (!origin) {
+    setStatus("Enter the tracker address, for example http://umbrel.local:3535.", "err");
+    return;
+  }
+  // Firefox drops the click gesture after an await, so request here and await later.
+  const permissionPromise = browser.permissions.request({
+    origins: [`${origin}/*`, `${alternateOrigin(origin)}/*`]
+  });
+  connect(origin, permissionPromise);
 });
 
 (async () => {
