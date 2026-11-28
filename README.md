@@ -13,8 +13,8 @@ This community app store serves a small self-hosted tracker for XTEINK orders.
 
 ### Firefox extension (one click)
 
-1. Download [`xteink-connect.xpi`](../../releases/latest/download/xteink-connect.xpi).
-2. Open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, and choose the downloaded file.
+1. Download [`xteink-connect.xpi`](https://raw.githubusercontent.com/iliasgws/xteink-umbrel/main/xteink-connect.xpi).
+2. Open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, and choose the downloaded file. Do not click **Install** in a Firefox prompt; temporary loading skips the signature check.
 3. Sign in at `https://account.xteink.com` and open the order page.
 4. Click the toolbar icon, then click **Connect**. The popup finds the tracker tab and the order link by itself.
 
