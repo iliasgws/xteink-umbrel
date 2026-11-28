@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="XTEINK order tracker icon">
+  <rect width="512" height="512" rx="112" fill="#141413"/>
+  <rect x="116" y="88" width="280" height="336" rx="34" fill="#f4f3ec"/>
+  <rect x="140" y="112" width="232" height="250" rx="16" fill="#1d1d1b"/>
+  <path d="M164 196h108" stroke="#f4f3ec" stroke-width="16" stroke-linecap="round"/>
+  <path d="M164 232h148" stroke="#8b8b83" stroke-width="12" stroke-linecap="round"/>
+  <path d="M164 262h84" stroke="#8b8b83" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="330" cy="330" r="30" fill="#3aa06a"/>
+  <path d="M330 300v-52c0-26-20-46-46-46h-58" fill="none" stroke="#3aa06a" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="212" cy="202" r="12" fill="#3aa06a"/>
+  <rect x="196" y="390" width="120" height="12" rx="6" fill="#b7b6ad"/>
+</svg>

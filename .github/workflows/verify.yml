@@ -1,0 +1,26 @@
+name: Verify package
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check the package files
+        run: |
+          test -f umbrel-app-store.yml
+          test -f xteink-order-tracker/umbrel-app.yml
+          test -f xteink-order-tracker/docker-compose.yml
+          test -f xteink-order-tracker/icon.svg
+          grep -q 'APP_HOST: xteink-order-tracker_server_1' xteink-order-tracker/docker-compose.yml
+          node --check xteink-order-tracker/server.mjs
+          node --check xteink-order-tracker/tracker.mjs
+      - name: Run the smoke test
+        run: node xteink-order-tracker/test/smoke.mjs

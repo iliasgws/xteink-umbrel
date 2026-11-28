@@ -1,0 +1,32 @@
+manifestVersion: 1
+id: xteink-order-tracker
+storage:
+  dataRoot: data
+environment:
+  - name: WEBHOOK_URL
+    services:
+      - server
+    default: ""
+    note: Optional. The app posts JSON here after a real order change.
+category: utilities
+name: XTEINK Order Tracker
+version: "1.0.0"
+tagline: Track XTEINK orders and shipments
+description: >-
+  This app checks your XTEINK account every 30 minutes and shows order status, carrier, tracking number, and delivery progress on one small dashboard.
+
+  It reads the same JSON the account page uses. It saves only order status fields and sends a webhook when something changes.
+
+  First run: open the app, then paste the Cookie header from your signed-in account.xteink.com session. The app encrypts it before it writes it to disk.
+releaseNotes: ""
+developer: Community
+website: https://xteink.com
+repo: https://github.com/iliasgws/xteink-umbrel
+support: https://github.com/iliasgws/xteink-umbrel/issues
+port: 3535
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: community
+submission: ""
